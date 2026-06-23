@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ドクスラ">
+<meta name="theme-color" content="#0d0b14">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Crect width='180' height='180' fill='%230d0b14'/%3E%3Cellipse cx='90' cy='112' rx='62' ry='48' fill='%232e9c6a'/%3E%3Cellipse cx='90' cy='100' rx='52' ry='42' fill='%234fd89a'/%3E%3Ccircle cx='70' cy='96' r='9' fill='%2316203a'/%3E%3Ccircle cx='110' cy='96' r='9' fill='%2316203a'/%3E%3Ccircle cx='73' cy='93' r='3' fill='%23fff'/%3E%3Ccircle cx='113' cy='93' r='3' fill='%23fff'/%3E%3Cpath d='M78 118 q12 10 24 0' stroke='%2316203a' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+<title>ドクスラ</title>
+<style>
+:root{--bg:#0d0b14;--panel:#17132a;--p2:#1e1836;--frame:#c8a96e;--f2:#8a6e3e;--text:#e8dfc8;--dim:#7a7090;--gold:#e0b350;--c1:#9aa0a6;--c2:#4fc87a;--c3:#5ab4f0;--c4:#c060f0;--c5:#ff9f30;--hp:#e85050;--xp:#50d080;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;background:var(--bg);color:var(--text);font-family:'DotGothic16',monospace;font-size:14px;overflow-x:hidden;}
+body{display:flex;flex-direction:column;align-items:center;}
+#app{width:100%;max-width:480px;padding:max(10px,env(safe-area-inset-top)) 10px calc(80px + env(safe-area-inset-bottom));}
+.win{background:var(--panel);border:2px solid var(--f2);border-top-color:var(--frame);border-left-color:var(--frame);border-radius:6px;padding:12px 14px;margin-bottom:12px;}
+.win-title{font-size:.75rem;color:var(--gold);letter-spacing:.18em;margin-bottom:10px;padding-bottom:6px;border-bottom:1px dashed #3a3060;}
+#hdr{display:flex;gap:10px;align-items:center;margin-bottom:12px;}
+#portrait-wrap{width:64px;height:64px;flex-shrink:0;border:2px solid var(--frame);border-radius:4px;background:#0a0818;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;}
+#portrait-wrap canvas{image-rendering:pixelated;width:56px;height:56px;}
+#portrait-wrap .ph{position:absolute;bottom:2px;left:0;right:0;font-size:.55rem;text-align:center;color:var(--dim);}
+#portrait-img{position:absolute;inset:0;object-fit:cover;display:none;}
+#stats-col{flex:1;min-width:0;}
+.stat-name{font-size:1rem;margin-bottom:4px;cursor:pointer;}
+.lv-badge{color:var(--gold);}
+.combat-stats{display:flex;gap:10px;align-items:center;font-size:.8rem;margin:2px 0 4px;flex-wrap:wrap;}
+.combat-stats b{font-size:.95rem;}
+.cs-atk{color:var(--c5);}.cs-hp{color:var(--hp);}
+.cs-elem{display:flex;gap:1px;font-size:.9rem;}
+/* ===== 戦闘 ===== */
+.bsel-stat{font-size:.82rem;margin-bottom:6px;}
+.bsel-stat b{font-size:1rem;}
+.bsel-hint{font-size:.72rem;color:var(--dim);line-height:1.6;margin-bottom:10px;}
+#bs-elems,#bt-eel{display:inline-flex;gap:1px;}
+.floor-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #3a3060;border-radius:6px;margin-bottom:6px;background:#0a0818;}
+.floor-row.cleared{border-color:var(--xp);opacity:.7;}
+.floor-row.locked{opacity:.4;}
+.fr-spr{width:40px;height:40px;image-rendering:pixelated;flex-shrink:0;}
+.fr-info{flex:1;min-width:0;}
+.fr-name{font-size:.84rem;font-weight:bold;}
+.fr-meta{font-size:.68rem;color:var(--dim);}
+.fr-meta .wk{color:var(--xp);}
+.fr-btn{flex-shrink:0;}
+.bt-enemy{text-align:center;background:linear-gradient(180deg,#1a1230,#0d0820);border:1px solid #3a3060;border-radius:8px 8px 0 0;padding:12px 10px 10px;}
+.bt-ename{font-size:.9rem;font-weight:bold;margin-bottom:4px;}
+.bt-eel{font-size:.85rem;}
+#bt-espr-wrap canvas{width:88px;height:88px;image-rendering:pixelated;}
+#bt-espr-wrap{margin:2px auto;height:88px;}
+#bt-espr-wrap.hit{animation:shake .3s;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.bt-hpbar{height:12px;background:#000;border:1px solid #4a4060;border-radius:6px;overflow:hidden;max-width:240px;margin:4px auto 0;}
+.bt-hpbar.small{max-width:180px;height:9px;}
+.bt-hpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--hp),#ff8060);transition:width .4s;}
+.bt-hpbar.small i{background:linear-gradient(90deg,var(--xp),#80f0a0);}
+.bt-hptxt{font-size:.7rem;color:var(--dim);margin-top:2px;}
+.bt-weak{font-size:.7rem;margin-top:4px;min-height:1em;}
+.bt-log{background:#05030c;border-left:1px solid #3a3060;border-right:1px solid #3a3060;padding:8px 10px;height:96px;overflow-y:auto;font-size:.76rem;line-height:1.7;display:flex;flex-direction:column-reverse;}
+.bt-log .ln{animation:fadeUp .3s;}
+.bt-log .crit{color:var(--c5);font-weight:bold;}
+.bt-log .weak{color:var(--xp);}.bt-log .resist{color:var(--c3);}
+.bt-log .dmg-e{color:var(--hp);}.bt-log .dmg-p{color:var(--text);}
+.bt-log .sk{color:var(--c4);}.bt-log .sys{color:var(--gold);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+.bt-player{text-align:center;padding:8px;background:#0d0820;border:1px solid #3a3060;border-top:none;}
+#bt-pspr-wrap canvas{width:56px;height:56px;image-rendering:pixelated;}
+#bt-pspr-wrap{height:56px;}
+#bt-guard{color:var(--c3);}
+.bt-cmds{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;}
+.bt-cmd{font-family:inherit;font-size:.86rem;padding:12px 4px;cursor:pointer;background:var(--p2);color:var(--text);border:1px solid var(--frame);border-radius:6px;}
+.bt-cmd:active{transform:translateY(1px);}
+.bt-cmd:disabled{opacity:.4;cursor:default;}
+.bt-cmd.bt-flee{border-color:#6a5060;color:var(--dim);}
+.bt-skills{display:flex;flex-direction:column;gap:5px;margin-top:8px;}
+.bt-skill{font-family:inherit;font-size:.8rem;padding:9px 10px;text-align:left;cursor:pointer;background:var(--p2);color:var(--text);border:1px solid #5a4a7a;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;}
+.bt-skill:disabled{opacity:.4;cursor:default;}
+.bt-skill .sk-ct{font-size:.68rem;color:var(--dim);}
+.bt-skill .sk-el{font-size:.72rem;color:var(--dim);}
+.bt-result{text-align:center;padding:16px 10px;margin-top:8px;border-radius:8px;}
+.bt-result.win{background:#0e2418;border:2px solid var(--xp);}
+.bt-result.lose{background:#241010;border:2px solid var(--hp);}
+.bt-result h3{font-size:1.1rem;margin-bottom:8px;}
+.bt-result.win h3{color:var(--xp);}.bt-result.lose h3{color:var(--hp);}
+.bar-wrap{margin-bottom:4px;}
+.bar-lbl{display:flex;justify-content:space-between;font-size:.68rem;color:var(--dim);margin-bottom:2px;}
+.bar{height:10px;background:#0a0818;border:1px solid var(--f2);border-radius:2px;overflow:hidden;}
+.bar i{display:block;height:100%;transition:width .5s steps(10);}
+.bar.xp i{background:repeating-linear-gradient(90deg,var(--xp) 0 5px,#38a860 5px 10px);}
+.mini-stats{display:flex;gap:10px;font-size:.7rem;color:var(--dim);flex-wrap:wrap;}
+.mini-stats b{color:var(--text);}
+#nav{display:flex;gap:6px;margin-bottom:12px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0;}
+.nav-btn{flex:1;font-family:inherit;font-size:.78rem;padding:8px 2px;cursor:pointer;background:var(--panel);color:var(--dim);border:1px solid #3a3060;border-radius:4px;}
+.nav-btn.on{color:var(--text);border-color:var(--frame);background:var(--p2);}
+.tab{display:none;}.tab.on{display:block;}
+.sel-label{font-size:.75rem;color:var(--dim);margin-bottom:4px;}
+select,input[type=text],input[type=number]{width:100%;font-family:inherit;font-size:.9rem;background:#0a0818;color:var(--text);border:1px solid #4a4060;border-radius:4px;padding:8px 10px;}
+.minfo{background:#0a0818;border:1px solid #3a3060;border-radius:4px;padding:10px 12px;margin:10px 0;font-size:.8rem;color:var(--dim);line-height:1.8;}
+.minfo b{color:var(--text);}.minfo .warn{color:var(--hp);font-size:.72rem;}
+.btn-main{width:100%;font-family:inherit;font-size:1rem;cursor:pointer;background:#1e1620;color:var(--gold);border:2px solid var(--gold);border-radius:6px;padding:13px;box-shadow:0 3px 0 #6a4e10;margin-top:4px;transition:transform .05s,box-shadow .05s;}
+.btn-main:active{transform:translateY(2px);box-shadow:0 1px 0 #6a4e10;}
+.btn-main:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+.btn-sub{font-family:inherit;font-size:.8rem;cursor:pointer;background:var(--p2);color:var(--text);border:1px solid #4a4060;border-radius:4px;padding:7px 14px;}
+.btn-danger{border-color:#703030;color:#d07070;}
+.btn-gold{border-color:var(--gold);color:var(--gold);}
+#on-mission{text-align:center;padding:10px 0;}
+#mspr-wrap{margin:0 auto 8px;width:80px;height:80px;}
+#mspr-wrap canvas{width:80px;height:80px;image-rendering:pixelated;}
+.walk{animation:walk .6s steps(2) infinite;}
+@keyframes walk{50%{transform:translateY(-4px);}}
+#m-title{font-family:'Noto Serif JP',serif;font-size:.85rem;color:var(--dim);margin-bottom:6px;}
+#m-timer{font-size:2rem;color:var(--gold);letter-spacing:.1em;margin-bottom:6px;}
+#m-plbl{font-size:.72rem;color:var(--dim);margin-bottom:4px;}
+#m-prog{height:8px;background:#0a0818;border:1px solid var(--f2);border-radius:2px;overflow:hidden;margin-bottom:12px;}
+#m-prog i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--c4) 0 5px,#8040b0 5px 10px);transition:width 1s linear;}
+#depth-tag{display:inline-block;font-size:.72rem;padding:2px 10px;border:1px solid;border-radius:3px;margin-bottom:12px;}
+.ret-row{display:flex;gap:8px;justify-content:center;}
+.bcard{border:1px solid #3a3060;border-radius:6px;padding:10px 12px;margin-bottom:10px;}
+.bcard .bc-t{font-family:'Noto Serif JP',serif;font-size:.9rem;margin-bottom:2px;}
+.bcard .bc-m{font-size:.7rem;color:var(--dim);margin-bottom:6px;}
+.bc-pb{height:6px;background:#0a0818;border:1px solid var(--f2);border-radius:2px;overflow:hidden;margin-bottom:6px;}
+.bc-pb i{display:block;height:100%;background:var(--xp);}
+.bcard.done{opacity:.5;}
+.bc-done{font-size:.68rem;color:var(--gold);}
+.bc-acts{display:flex;gap:6px;justify-content:flex-end;margin-top:6px;}
+.bc-boss{font-size:.72rem;color:var(--hp);margin-top:4px;display:flex;align-items:center;gap:4px;}
+.bc-boss canvas{image-rendering:pixelated;}
+.gen-badge{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;color:var(--c4);padding:4px 10px;border:1px solid var(--c4);border-radius:3px;margin-top:6px;}
+.spin{animation:spin .8s steps(8) infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.ii{border:1px solid #3a3060;border-radius:5px;padding:8px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start;}
+.ii.eq{border-color:var(--frame);background:#1e1828;}
+.ii .in{font-size:.88rem;}
+.ii .is{font-size:.68rem;color:var(--dim);margin-top:2px;}
+.ii .ib{margin-left:auto;display:flex;gap:6px;flex-shrink:0;}
+.rt{font-size:.62rem;padding:1px 5px;border:1px solid;border-radius:2px;margin-right:4px;white-space:nowrap;}
+.r0{color:var(--c1);border-color:var(--c1);}.r1{color:var(--c2);border-color:var(--c2);}.r2{color:var(--c3);border-color:var(--c3);}.r3{color:var(--c4);border-color:var(--c4);}.r4{color:var(--c5);border-color:var(--c5);}
+.st{font-size:.62rem;color:var(--dim);border:1px solid #3a3060;border-radius:2px;padding:1px 5px;}
+.zc{border:1px solid var(--f2);border-radius:6px;padding:12px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start;}
+.zc canvas{image-rendering:pixelated;flex-shrink:0;}
+.zi .zt{font-family:'Noto Serif JP',serif;font-size:.9rem;}
+.zi .zb{color:var(--hp);font-size:.8rem;}
+.zi .zfl{font-size:.72rem;color:var(--dim);margin-top:4px;font-family:'Noto Serif JP',serif;font-style:italic;line-height:1.5;}
+.zi .zd{font-size:.68rem;color:var(--dim);margin-top:4px;}
+.zi .zdr{font-size:.7rem;color:var(--dim);margin-top:4px;}
+#rov{position:fixed;inset:0;z-index:20;background:rgba(5,3,12,.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;}
+#rov.on{display:flex;}
+#rbox{width:100%;max-width:440px;max-height:88vh;overflow-y:auto;background:var(--panel);border:2px solid var(--f2);border-top-color:var(--frame);border-left-color:var(--frame);border-radius:8px;padding:18px;}
+#rbox h3{color:var(--gold);text-align:center;letter-spacing:.2em;margin-bottom:14px;}
+#bba{text-align:center;padding:10px 0;display:none;}
+#bba canvas{image-rendering:pixelated;width:96px;height:96px;display:block;margin:0 auto 8px;}
+#bba .bn{font-size:.9rem;color:var(--hp);margin-bottom:6px;}
+.boss-hp-wrap{max-width:200px;margin:0 auto 8px;}
+.shake{animation:shake .4s steps(4);}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+#rplay{min-height:80px;margin-bottom:10px;}
+.rl{font-size:.82rem;margin-bottom:4px;opacity:0;animation:fi .1s forwards;}
+.rdmg{color:var(--text);}.rkill{color:var(--hp);}.rgain{color:var(--xp);}.rlvup{color:var(--gold);font-size:.95rem;}.rret{color:var(--hp);}
+@keyframes fi{to{opacity:1;}}
+#carea{margin:12px 0;}
+.dc{border:2px solid;border-radius:6px;padding:10px 14px;margin:8px 0;text-align:center;animation:dp .5s steps(8) both;}
+@keyframes dp{from{transform:scale(.2) rotate(6deg);opacity:0;}to{transform:scale(1);opacity:1;}}
+.dc .dr{font-size:.65rem;letter-spacing:.2em;margin-bottom:2px;}
+.dc .dn{font-size:1rem;}
+.dc .ds{font-size:.72rem;color:var(--dim);margin-top:2px;}
+.d0{border-color:var(--c1);}.d1{border-color:var(--c2);}.d2{border-color:var(--c3);}
+.d3{border-color:var(--c4);box-shadow:0 0 12px rgba(192,96,240,.4);}
+.d4{border-color:var(--c5);box-shadow:0 0 24px rgba(255,159,48,.7);animation:dp .5s steps(8) both,lp 1s steps(2) infinite .5s;}
+@keyframes lp{50%{box-shadow:0 0 40px rgba(255,159,48,.9);}}
+.empty-note{font-size:.78rem;color:var(--dim);text-align:center;padding:16px 0;}
+#sov{position:fixed;inset:0;z-index:30;background:rgba(5,3,12,.9);display:none;align-items:center;justify-content:center;padding:20px;}
+#sov.on{display:flex;}
+#sbox{width:100%;max-width:400px;background:var(--panel);border:2px solid var(--frame);border-radius:8px;padding:20px;}
+#sbox h3{color:var(--gold);margin-bottom:14px;letter-spacing:.15em;}
+#sbox .sel-label{margin-top:10px;}
+#flash{position:fixed;inset:0;z-index:50;pointer-events:none;opacity:0;}
+footer{font-size:.65rem;color:var(--dim);text-align:center;margin-top:10px;}
+footer button{font-family:inherit;background:none;border:none;color:var(--dim);text-decoration:underline;cursor:pointer;font-size:.65rem;}
+input[type=file]{display:none;}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--frame);border-radius:5px;padding:7px 18px;font-size:.8rem;display:none;z-index:60;white-space:nowrap;}
+.guide-box{background:#121020;border:1px dashed #3a3060;border-radius:6px;padding:16px;text-align:center;font-size:.8rem;color:var(--dim);line-height:1.8;}
+.guide-box .gb-title{color:var(--gold);font-size:.9rem;margin-bottom:8px;}
+.guide-box .gb-arrow{color:var(--c4);font-size:1.1rem;}
+.depth-guide{background:#0a0818;border:1px solid #3a3060;border-radius:6px;padding:10px 12px;margin-top:10px;}
+.dg-title{font-size:.74rem;color:var(--gold);margin-bottom:8px;}
+.dg-rows{display:flex;flex-direction:column;gap:3px;}
+.dg-row{display:flex;justify-content:space-between;font-size:.74rem;}
+.dg-row .dg-t{color:var(--dim);}
+.dg-row .dg-d{font-weight:bold;}
+#m-next{font-size:.72rem;color:var(--c4);margin-bottom:12px;}
+.btn-return-main{margin-top:0;}
+#logov{position:fixed;inset:0;z-index:40;background:rgba(5,3,12,.92);display:none;align-items:center;justify-content:center;padding:20px;}
+#logov.on{display:flex;}
+#logbox{width:100%;max-width:400px;background:var(--panel);border:2px solid var(--gold);border-radius:8px;padding:20px;max-height:88vh;overflow-y:auto;}
+#logbox h3{color:var(--gold);margin-bottom:14px;letter-spacing:.15em;}
+textarea{width:100%;font-family:inherit;font-size:.88rem;background:#0a0818;color:var(--text);border:1px solid #4a4060;border-radius:4px;padding:8px 10px;resize:vertical;line-height:1.6;}
+.rp-hint{font-size:.7rem;color:var(--dim);margin-top:4px;line-height:1.5;}
+.rp-hint b{color:var(--xp);}
+.bc-memos{margin-top:8px;border-top:1px dashed #3a3060;padding-top:6px;}
+.bc-memo{font-size:.7rem;color:var(--dim);line-height:1.6;margin-bottom:4px;font-family:'Noto Serif JP',serif;}
+.bc-memo .mm-d{color:var(--c3);margin-right:4px;}
+.bc-memo .mm-rp{color:var(--gold);}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="hdr">
+  <div id="stats-col">
+    <div class="stat-name" onclick="openSettings()">
+      🟢 <span id="hname">スライム</span>
+    </div>
+    <div class="combat-stats">
+      <span class="cs-atk">⚔ ATK <b id="hatk">0</b></span>
+      <span class="cs-hp">❤ HP <b id="hhp">0</b></span>
+      <span class="cs-elem" id="helems"></span>
+    </div>
+    <div class="mini-stats">
+      <span>🔥<b id="hstr">—</b></span>
+      <span>⚔️<b id="hkil">0</b>体</span>
+      <span>📄<b id="hpag">0</b>p</span>
+    </div>
+  </div>
+</div>
+
+<div id="nav">
+  <button class="nav-btn on" data-tab="expedition">⚔️遠征</button>
+  <button class="nav-btn" data-tab="battle">🗡️戦闘</button>
+  <button class="nav-btn" data-tab="shelf">📚本棚</button>
+  <button class="nav-btn" data-tab="gear">🛡️装備</button>
+  <button class="nav-btn" data-tab="zukan">📖図鑑</button>
+</div>
+
+<!-- 遠征 -->
+<div id="tab-expedition" class="tab on">
+  <div id="pre-mission">
+    <div class="win" id="pre-win">
+      <div class="win-title">▼ 作戦選択</div>
+      <div class="sel-label">ダンジョン(本)</div>
+      <select id="sel-book"></select>
+      <div class="depth-guide">
+        <div class="dg-title">⏱ 潜行時間で到達層が決まる</div>
+        <div class="dg-rows">
+          <div class="dg-row"><span class="dg-t">5分〜</span><span class="dg-d" style="color:var(--c1)">第1層</span></div>
+          <div class="dg-row"><span class="dg-t">10分〜</span><span class="dg-d" style="color:var(--c2)">第2層</span></div>
+          <div class="dg-row"><span class="dg-t">15分〜</span><span class="dg-d" style="color:var(--c3)">第3層</span></div>
+          <div class="dg-row"><span class="dg-t">20分〜</span><span class="dg-d" style="color:var(--c4)">第4層★</span></div>
+          <div class="dg-row"><span class="dg-t">30分〜</span><span class="dg-d" style="color:var(--c5)">第5層★★</span></div>
+        </div>
+      </div>
+      <div class="minfo" id="minfo">まず📚本棚タブで本を登録してください。</div>
+      <button class="btn-main" id="btn-sortie" disabled>⚔️ 潜行開始(タイマー起動)</button>
+    </div>
+    <div id="no-book-guide" class="guide-box" style="display:none">
+      <div class="gb-title">📚 まだダンジョンがありません</div>
+      本棚タブで本を登録すると<br>ダンジョンが出現します<br>
+      <span class="gb-arrow">↓ 本棚タブへ</span>
+    </div>
+  </div>
+  <div id="on-mission" style="display:none">
+    <div class="win">
+      <div id="m-title">—</div>
+      <div style="text-align:center;margin-bottom:6px;">
+        <div id="mspr-wrap"><canvas id="mspr" width="24" height="24" class="walk"></canvas></div>
+        <div id="depth-tag">潜行中...</div>
+      </div>
+      <div id="m-timer">00:00</div>
+      <div id="m-plbl">経過時間</div>
+      <div id="m-prog"><i id="m-bar" style="width:0%"></i></div>
+      <div id="m-next">次の層まで —</div>
+      <div class="ret-row">
+        <button class="btn-main btn-return-main" id="btn-return">✅ 帰還する</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 戦闘 -->
+<div id="tab-battle" class="tab">
+  <div id="battle-select">
+    <div class="win">
+      <div class="win-title">▼ 層ボスに挑む</div>
+      <div class="bsel-stat">
+        現在の戦力 — ⚔ATK <b id="bs-atk" class="cs-atk">0</b> / ❤HP <b id="bs-hp" class="cs-hp">0</b>
+        <span id="bs-elems"></span>
+      </div>
+      <div class="bsel-hint">弱点属性の武器で攻めるとダメージ2倍。耐性属性だと半減。いろんな装備を集めて挑もう。</div>
+      <div id="floor-list"></div>
+    </div>
+  </div>
+
+  <div id="battle-arena" style="display:none">
+    <div class="bt-enemy">
+      <div class="bt-ename"><span id="bt-en">―</span> <span class="bt-eel" id="bt-eel"></span></div>
+      <div id="bt-espr-wrap"><canvas id="bt-espr" width="16" height="16"></canvas></div>
+      <div class="bt-hpbar"><i id="bt-ehp" style="width:100%"></i></div>
+      <div class="bt-hptxt"><span id="bt-ehpn">0</span> / <span id="bt-ehpm">0</span></div>
+      <div class="bt-weak" id="bt-weak"></div>
+    </div>
+
+    <div class="bt-log" id="bt-log"></div>
+
+    <div class="bt-player">
+      <div id="bt-pspr-wrap"><canvas id="bt-pspr" width="16" height="16"></canvas></div>
+      <div class="bt-hpbar small"><i id="bt-php" style="width:100%"></i></div>
+      <div class="bt-hptxt"><span id="bt-phpn">0</span> / <span id="bt-phpm">0</span> <span id="bt-guard"></span></div>
+    </div>
+
+    <div class="bt-cmds" id="bt-cmds">
+      <button class="bt-cmd" id="cmd-attack">⚔ たたかう</button>
+      <button class="bt-cmd" id="cmd-skill">✨ スキル</button>
+      <button class="bt-cmd" id="cmd-guard">🛡 ぼうぎょ</button>
+      <button class="bt-cmd bt-flee" id="cmd-flee">🏃 にげる</button>
+    </div>
+    <div class="bt-skills" id="bt-skills" style="display:none"></div>
+    <div class="bt-result" id="bt-result" style="display:none"></div>
+  </div>
+</div>
+
+<!-- 本棚 -->
+<div id="tab-shelf" class="tab">
+  <div class="win">
+    <div class="win-title">▼ ダンジョンを登録する</div>
+    <div class="sel-label">タイトル *</div>
+    <input type="text" id="in-title" placeholder="例: 影響力の武器">
+    <div class="sel-label" style="margin-top:8px">著者名(省略可)</div>
+    <input type="text" id="in-author" placeholder="例: ロバート・チャルディーニ">
+    <div class="sel-label" style="margin-top:8px">総ページ数(省略可)</div>
+    <input type="number" id="in-pages" placeholder="例: 496" min="1">
+    <button class="btn-main" id="btn-add" style="font-size:.9rem;padding:10px;margin-top:10px;">📚 登録 + AIボス生成</button>
+    <div id="gen-status" style="display:none" class="gen-badge"><span class="spin">⚙</span> AIがボスと装備名を生成中...</div>
+  </div>
+  <div class="win">
+    <div class="win-title">▼ 本棚</div>
+    <div id="book-list"><div class="empty-note">まだ登録された本がない</div></div>
+  </div>
+</div>
+
+<!-- 装備 -->
+<div id="tab-gear" class="tab">
+  <div class="win"><div class="win-title">▼ 装備中</div><div id="eq-list"></div></div>
+  <div class="win"><div class="win-title">▼ 持ち物</div><div id="inv-list"><div class="empty-note">アイテムなし</div></div></div>
+</div>
+
+<!-- 図鑑 -->
+<div id="tab-zukan" class="tab">
+  <div class="win"><div class="win-title">▼ 討伐図鑑</div><div id="zukan-list"><div class="empty-note">読了した本のボスがここに刻まれる</div></div></div>
+</div>
+
+<footer>
+  データはAnthropicサーバーに保存(アカウント紐づき)<br>
+  <button id="btn-exp">バックアップ書き出し</button> /
+  <button id="btn-imp-t">読み込み</button>
+  <input type="file" id="file-imp" accept=".json">
+</footer>
+</div>
+
+<!-- リザルト -->
+<div id="rov">
+  <div id="rbox">
+    <h3 id="rtitle">― RESULT ―</h3>
+    <div id="bba">
+      <canvas id="boss-cv" width="16" height="16"></canvas>
+      <div class="bn" id="boss-nm"></div>
+      <div class="boss-hp-wrap">
+        <div class="bar-lbl"><span>BOSS HP</span><span id="bhpt"></span></div>
+        <div class="bar" style="height:12px;"><i id="bhpb" style="width:100%;background:var(--hp);transition:width .8s steps(10);"></i></div>
+      </div>
+    </div>
+    <div id="rplay"></div>
+    <div id="carea"></div>
+    <button class="btn-main" id="btn-rclose" style="margin-top:8px">とじる</button>
+  </div>
+</div>
+
+<!-- 設定 -->
+<div id="sov">
+  <div id="sbox">
+    <h3>⚙ 設定</h3>
+    <div class="sel-label">主人公の名前</div>
+    <input type="text" id="s-name" maxlength="20" placeholder="読み人">
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end;">
+      <button class="btn-sub" id="btn-sclose">キャンセル</button>
+      <button class="btn-sub btn-gold" id="btn-ssave">保存</button>
+    </div>
+    <div style="margin-top:16px;padding-top:12px;border-top:1px dashed #3a3060;">
+      <div class="sel-label">危険ゾーン</div>
+      <button class="btn-sub btn-danger" id="btn-reset" style="margin-top:6px;width:100%;">⚠️ データを全リセット</button>
+    </div>
+  </div>
+</div>
+
+<!-- 帰還記録 -->
+<div id="logov">
+  <div id="logbox">
+    <h3>📝 遠征記録</h3>
+    <div id="rp-warn" style="color:var(--hp);font-size:.74rem;line-height:1.6;margin-bottom:8px;"></div>
+    <div class="sel-label" id="rp-label">残りページ数</div>
+    <input type="number" id="in-remain" min="0" placeholder="例: 320">
+    <div class="rp-hint" id="rp-hint"></div>
+    <div class="sel-label" style="margin-top:12px">感想・メモ(省略可)</div>
+    <textarea id="in-memo" rows="4" maxlength="500" placeholder="今日読んだ内容・気づき・引用など"></textarea>
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end;">
+      <button class="btn-sub" id="btn-log-skip">スキップ</button>
+      <button class="btn-sub btn-gold" id="btn-log-ok">記録して帰還</button>
+    </div>
+  </div>
+</div>
+
+<div id="flash"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SK='dokusura_v3';
+const RARITY=[
+  {n:'コモン',    w:50,  cls:'r0',dc:'d0',mul:1.0, dm:[1,1,1,1,1]},
+  {n:'アンコモン',w:30,  cls:'r1',dc:'d1',mul:1.5, dm:[1,1,1,1,1]},
+  {n:'レア',      w:15,  cls:'r2',dc:'d2',mul:2.3, dm:[1,1.3,1.6,2,2.4]},
+  {n:'エピック',  w:4,   cls:'r3',dc:'d3',mul:3.6, dm:[1,1.6,2.4,3.4,4.6]},
+  {n:'レジェンド',w:1,   cls:'r4',dc:'d4',mul:5.5, dm:[1,2,3.5,5.5,8]},
+];
+const SLOTS={weapon:{label:'武器',atkW:1.0,hpW:0.3},armor:{label:'防具',atkW:0.3,hpW:1.0},acc:{label:'装飾',atkW:0.6,hpW:0.6}};
+const SK_KEYS=['weapon','armor','acc'];
+
+// ===== 属性システム 0火 1水 2風 3土 4雷 5氷 6光 7闇 =====
+const ELEMS=[
+  {n:'火',col:'#ff5a3c',ic:'🔥'},
+  {n:'水',col:'#3c8cff',ic:'💧'},
+  {n:'風',col:'#5ad88a',ic:'🌪️'},
+  {n:'土',col:'#c89048',ic:'⛰️'},
+  {n:'雷',col:'#f0d030',ic:'⚡'},
+  {n:'氷',col:'#7ad8f0',ic:'❄️'},
+  {n:'光',col:'#fff0a0',ic:'✨'},
+  {n:'闇',col:'#a050d0',ic:'🌑'},
+];
+// 弱点の輪: 火→氷→風→土→雷→水→火 (key が value に2倍)
+const STRONG={0:5,5:2,2:3,3:4,4:1,1:0};
+function elemMul(atk,def){
+  if(atk==null||def==null)return 1;
+  if(atk>=6||def>=6){
+    if(atk===6&&def===7)return 2;
+    if(atk===7&&def===6)return 2;
+    return 1;
+  }
+  if(STRONG[atk]===def)return 2;
+  if(STRONG[def]===atk)return 0.5;
+  return 1;
+}
+
+const DNAMES=['第1層','第2層','第3層','第4層','第5層','第6層'];
+const DCOLS=['#7a7090','#4a9a9a','#4a7adf','#a050df','#df7020','#ff3030'];
+
+// ===== 層ボス(固定8体) 突破制 el=属性 weak=弱点 =====
+const FLOOR_BOSSES=[
+  {fl:1,name:'誤字ゴブリン',  el:3,weak:2,hp:120, atk:14, spr:'gob', flavor:'文中に潜む小さな綻び。'},
+  {fl:2,name:'眠気スライム',  el:1,weak:4,hp:240, atk:22, spr:'slm', flavor:'ページをめくる手を鈍らせる。'},
+  {fl:3,name:'積読リッチ',    el:7,weak:6,hp:420, atk:32, spr:'lich',flavor:'読まれぬ本の怨念が集いし王。'},
+  {fl:4,name:'難読ワイバーン',el:4,weak:3,hp:680, atk:46, spr:'wyv', flavor:'晦渋なる文の翼竜。'},
+  {fl:5,name:'長文ヒュドラ',  el:1,weak:4,hp:1050,atk:62, spr:'hyd', flavor:'切っても続く長い段落。'},
+  {fl:6,name:'詭弁デーモン',  el:0,weak:1,hp:1600,atk:82, spr:'dem', flavor:'正しく見える誤りの化身。'},
+  {fl:7,name:'忘却ドラゴン',  el:5,weak:0,hp:2400,atk:108,spr:'drg', flavor:'読んだ端から記憶を奪う竜。'},
+  {fl:8,name:'深淵の番人',    el:6,weak:7,hp:3600,atk:140,spr:'gk',  flavor:'最終層に座す知の守護者。'},
+];
+
+// ===== スキル(クールタイム制) =====
+const SKILLS={
+  fire:{n:'メラ',type:'atk',pow:1.8,el:0,ct:3,desc:'火の大ダメージ'},
+  water:{n:'マップウォータ',type:'atk',pow:1.8,el:1,ct:3,desc:'水の大ダメージ'},
+  wind:{n:'バギ',type:'atk',pow:1.8,el:2,ct:3,desc:'風の大ダメージ'},
+  earth:{n:'ジバリーナ',type:'atk',pow:1.8,el:3,ct:3,desc:'土の大ダメージ'},
+  thunder:{n:'イオ',type:'atk',pow:1.8,el:4,ct:3,desc:'雷の大ダメージ'},
+  ice:{n:'マヒャド',type:'atk',pow:1.8,el:5,ct:3,desc:'氷の大ダメージ'},
+  heal:{n:'ホイミ',type:'heal',pow:0.35,ct:4,desc:'最大HPの35%回復'},
+  guard:{n:'スクルト',type:'guard',pow:0.5,ct:4,desc:'2ターン被ダメ半減'},
+  multi:{n:'連撃',type:'multi',pow:0.7,hits:3,ct:4,desc:'3回連続攻撃'},
+  light:{n:'ギガデイン',type:'atk',pow:2.6,el:6,ct:5,desc:'光の特大ダメージ'},
+  dark:{n:'メドローア',type:'atk',pow:2.8,el:7,ct:5,desc:'闇の特大ダメージ'},
+};
+// 属性→攻撃スキルキー
+const ELEM_SKILL=['fire','water','wind','earth','thunder','ice','light','dark'];
+
+const GEN={weapon:['古びた剣','さびた槍','使い古した斧','くたびれた弓','ひびわれた杖'],armor:['ボロのローブ','古い鎧','革の胸当て','布の外套','粗末な盾'],acc:['石ころ','粗末な指輪','欠けたお守り','色褪せた帯','古びたブローチ']};
+const GPFX=[['古びた','さびた','ありふれた'],['丁寧な','堅牢な','磨かれた'],['英雄の','深淵の','神秘の'],['秘匿の','封印の','禁書の'],['神代の','伝説の','太古の']];
+
+const BPAL={k:'#241c2e',r:'#e84040',R:'#ff8080',g:'#38a848',G:'#70d870',b:'#3848c0',B:'#70a0ff',y:'#c08820',Y:'#f0d840',p:'#8030b0',P:'#d060f0',o:'#d07020',w:'#e8e8e8',s:'#f0c098',h:'#7a4020',d:'#3a1810'};
+const SLPAL={k:'#1d6b4a',o:'#2e9c6a',m:'#4fd89a',M:'#8bf0c0',h:'#d6fff0',e:'#16203a',w:'#ffffff',c:'#ff9ec0'};
+const SLIME=[
+  "................","................",".....kkkkk......","...kkoooookk....",
+  "..komMMMMMok...",".komMMhhMMMok..",".koMMhhhhMMok..","komMeMMMMeMmok.",
+  "komMewMMweMmok.","komMMMMMMMMmok.","komMMcMMcMMmok.",".komMMMMMMmok..",
+  ".kooMMMMMMook..","..kkoooooookk..","....kkkkkkk....","................",
+];
+const BOSS_SPR={
+  gob:["................","......kk.kk.....","....kkggggggkk..","...kgggGGgggggk.","..kggGGggGGgggk.","..kggwbggwbggk..","..kgggggggggk...","..kggrrrrrgggk..","..kgggggggggk...","...kgghhhggk....","....kkhhhkk.....","...khh.k.hhk....","..khh..k..hhk...","..kh...k...hk...",".....kk.kk......","................"],
+  slm:["................","................","....bbbbbb......","..bbBBBBBBbb....",".bBBBBBBBBBBb...","bBBBwbBBwbBBBb..","bBBBBBBBBBBBBb..","bBBBBBBBBBBBBb..","bBBBBrrrrBBBBb..","bBBBBBBBBBBBBb..",".bBBBBBBBBBBb...","..bbBBBBBBbb...","....bbbbbb.....","................","................","................"],
+  lich:["......pp.pp.....","....ppPPPPpp....","...pPPPPPPPPp...","..pPPwppwPPPp...","..pPPPppPPPPp...","..pPPrrrrPPPp...","...pPPPPPPPp....","..ppkPPPPkpp...",".pp.kkPPkk.pp..","p...pkPPkp...p.","....pPPPPp.....","...pPpPPpPp....","..pPp.PP.pPp...",".pp...PP...pp..","......pp.......","................"],
+  wyv:["..y........y...","..yy......yy...","..yYy....yYy...","...yYyooyYy....","..yyYoooooYyy..",".yYooowwoooYy..","yYoooobboooooYy",".yoooooooooooy.","..yooorrrooy...","...yoooooooy...","....yoooory....","...yy.yy.yy....","..yy..yy..yy...","......yy.......","................","................"],
+  hyd:["..b..b..b......",".bBbbBbbBb.....","bBBbBBbBBb.....","bwBbwBbwBb.....","bBBbBBbBBb.....",".bgggggggb.....","bgggggggggb....","bggrrrrrggb....","bgggggggggb....","bgggggggggb....",".bgggggggb.....","..bbgggbb......","...bgggb.......","...bb.bb.......","................","................"],
+  dem:["..r..rr..r.....",".rRr.rRr.rRr...",".rRrrrrrrrRr...","rRRRwrrwRRRr...","rRRRrrrrRRRr...","rRRRyrryRRRr...","rRRRrrrrRRRr...",".rRRRRRRRRr....","r.rRRRRRRr.r...","rr.rRRRRr.rr...","r..rrRRrr..r...","...rRRRRr......","..rr.rr.rr.....",".rr...r...rr...","................","................"],
+  drg:[".kk........kk..","kBBk......kBBk.","kBBBk....kBBBk.",".kBBBkkkkBBBk..","..kBBBBBBBBk...",".kBBwBBBBwBBk..","kBBBBBBBBBBBBk.","kBBBrrrrBBBBBk.","kBBBBBBBBBBBBk.",".kBBBBBBBBBBk..","..kBBBBBBBBk...","...kBBkkBBk....","..kBBk..kBBk...","..kk......kk...","................","................"],
+  gk:["......ww.......","....wwYYww.....","...wYYYYYYw....","..wYYwYYwYYw...","..wYYYYYYYYw...","..wYYYwwYYYw...","..wwYYYYYYww...",".w.wYYYYYYw.w..","w...wwYYww...w.","ww...wYYw...ww.","w...wwYYww...w.","...wYYYYYYw....","..wYY.ww.YYw...",".ww..wwww..ww..","w..........w..","................"],
+};
+
+function drawSpr(cv,rows,pal){
+  const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);
+  rows&&rows.forEach((row,y)=>{for(let x=0;x<row.length;x++){const c=(pal||SLPAL)[row[x]];if(c){ctx.fillStyle=c;ctx.fillRect(x,y,1,1);}}});
+}
+
+let S={player:{kills:0,totalPages:0,streakDays:0,lastDate:null,portraitB64:null,name:'スライム',floorCleared:0},books:[],inv:[],equip:{weapon:null,armor:null,acc:null},zukan:[],log:[],mission:null};
+
+async function ss(){
+  try{localStorage.setItem(SK,JSON.stringify(S));}
+  catch(e){console.warn('保存失敗',e);}
+}
+async function ls(){
+  try{const raw=localStorage.getItem(SK);if(raw){const d=JSON.parse(raw);if(d.player){S=d;return;}}}catch(e){}
+  // 旧window.storage版からの移行(あれば)
+  try{if(window.storage){const r=await window.storage.get(SK);if(r&&r.value){const d=JSON.parse(r.value);if(d.player){S=d;await ss();return;}}}}catch(e){}
+  try{const d=JSON.parse(localStorage.getItem(SK+'_fb'));if(d&&d.player)S=d;}catch(e){}
+}
+
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>new Date().toISOString().slice(0,10);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+function toast(msg,dur=2400){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',dur);}
+// 装備合計ステータス
+function playerStats(){
+  let atk=0,hp=10,elems=new Set(),skills=[],light=false,dark=false;
+  SK_KEYS.forEach(k=>{const it=S.equip[k];if(it){atk+=it.atk||0;hp+=it.hp||0;if(it.elem!=null){elems.add(it.elem);if(it.elem===6)light=true;if(it.elem===7)dark=true;}if(it.skill)skills.push(it.skill);}});
+  return{atk,hp,elems:[...elems],skills:[...new Set(skills)],light,dark};
+}
+function sMul(){return 1+0.04*Math.min(S.player.streakDays,20);}
+function updateStreak(){
+  const t=today();if(S.player.lastDate===t)return;
+  const y=new Date();y.setDate(y.getDate()-1);
+  S.player.streakDays=(S.player.lastDate===y.toISOString().slice(0,10))?S.player.streakDays+1:1;
+  S.player.lastDate=t;
+}
+const DEPTH_THRESH=[5,10,15,20,30];// 各層に到達するのに必要な経過分
+function depthFromMin(min){let d=-1;for(let i=0;i<DEPTH_THRESH.length;i++){if(min>=DEPTH_THRESH[i])d=i;}return d;}// -1=未達(5分未満)
+
+async function genBookData(title,author){
+  const prompt=`あなたはファンタジーRPGのゲームデザイナーです。以下の本をもとに「ドクスラ」用データをJSONで返してください。
+
+本: ${title}
+著者: ${author||'不明'}
+
+形式(このJSONのみ、前後の文字不要):
+{
+  "boss":{
+    "name":"ボス名(日本語・その本らしい擬人化)",
+    "flavor":"フレーバーテキスト(30文字以内・本の核心)",
+    "sprite":["16文字×16行のドット絵。色コード: k=黒輪郭,r=赤,R=明赤,g=緑,G=明緑,b=青,B=明青,y=黄,Y=明黄,p=紫,P=明紫,o=橙,w=白,s=肌,h=茶,d=暗茶,.=透明"]
+  },
+  "itemNames":{
+    "weapon":[["コモン1","コモン2"],["アンコモン1","アンコモン2"],["レア1","レア2"],["エピック1","エピック2"],["レジェンド1","レジェンド2"]],
+    "armor": [["コモン1","コモン2"],["アンコモン1","アンコモン2"],["レア1","レア2"],["エピック1","エピック2"],["レジェンド1","レジェンド2"]],
+    "acc":   [["コモン1","コモン2"],["アンコモン1","アンコモン2"],["レア1","レア2"],["エピック1","エピック2"],["レジェンド1","レジェンド2"]]
+  }
+}
+
+装備名はこの本のテーマ・キーワード・概念をもじってください。`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1500,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    const txt=data.content?.find(c=>c.type==='text')?.text||'';
+    return JSON.parse(txt.replace(/```json|```/g,'').trim());
+  }catch(e){return null;}
+}
+
+function rollRar(di){
+  const ws=RARITY.map(r=>r.w*r.dm[Math.min(di,4)]);
+  const tot=ws.reduce((a,b)=>a+b,0);let r=Math.random()*tot;
+  for(let i=0;i<ws.length;i++){if(r<ws[i])return i;r-=ws[i];}return 0;
+}
+// 属性抽選: レア未満は6属性のみ。エピック以上で稀に光闇
+function rollElem(ri){
+  if(ri>=3&&Math.random()<(ri===4?0.45:0.18)){return Math.random()<0.5?6:7;}
+  return rnd(0,5);
+}
+const ELEM_PFX=['炎の','水の','疾風の','大地の','雷鳴の','氷結の','聖なる','闇の'];
+function genItem(di,book){
+  const sk=SK_KEYS[rnd(0,2)];const ri=rollRar(di);
+  const elem=rollElem(ri);
+  let name;
+  if(book?.itemNames?.[sk]?.[ri]?.length){const pool=book.itemNames[sk][ri];name=pool[rnd(0,pool.length-1)];}
+  else{const base=GEN[sk][rnd(0,GEN[sk].length-1)];name=GPFX[ri][rnd(0,2)]+base;}
+  name=ELEM_PFX[elem]+name;
+  // ステータス: 層とレアで基礎値、スロットで配分
+  const base=(6+di*4)*RARITY[ri].mul;
+  const slot=SLOTS[sk];
+  const atk=Math.max(1,Math.round(base*slot.atkW*(0.85+Math.random()*0.3)));
+  const hp=Math.max(1,Math.round(base*slot.hpW*2.4*(0.85+Math.random()*0.3)));
+  // スキル付与: レア以上で属性スキル、武器は付きやすい
+  let skill=null;
+  const skChance=ri>=4?1:ri===3?0.7:ri===2?0.35:0;
+  if(Math.random()<skChance*(sk==='weapon'?1.2:1)){
+    // 補助スキルも稀に
+    const roll=Math.random();
+    if(elem>=6)skill=ELEM_SKILL[elem];
+    else if(roll<0.18)skill='heal';
+    else if(roll<0.30)skill='guard';
+    else if(roll<0.42&&ri>=3)skill='multi';
+    else skill=ELEM_SKILL[elem];
+  }
+  return{id:uid(),slot:sk,rarity:ri,cls:RARITY[ri].cls,name,elem,atk,hp,skill,bookTitle:book?.title||'',depth:di};
+}
+
+let timerIv=null;
+function startTimer(){if(timerIv)clearInterval(timerIv);timerIv=setInterval(tick,1000);}
+function stopTimer(){clearInterval(timerIv);timerIv=null;}
+function tick(){if(!S.mission)return;const el=Math.floor((Date.now()-S.mission.startTs)/1000);renderMTimer(el);}
+
+function sortie(){
+  const bookId=$('sel-book').value;
+  const book=S.books.find(b=>b.id===bookId);
+  if(!book){toast('本を選んでください');return;}
+  S.mission={bookId,bookTitle:book.title,startTs:Date.now()};
+  updateStreak();ss();renderAll();startTimer();
+}
+
+async function returnMission(remainPages,memo){
+  if(!S.mission)return;
+  stopTimer();
+  const now=Date.now();
+  const elMin=(now-S.mission.startTs)/60000;
+  const di=depthFromMin(elMin);// -1=5分未満(成果なし)
+  const reached=di>=0;
+  const m=S.mission;
+  const book=S.books.find(b=>b.id===m.bookId);
+  const lines=[],drops=[];
+
+  if(!reached){
+    lines.push({t:`⏱ ${Math.floor(elMin)}分 — 潜行時間が短すぎる`,cls:'rret'});
+    lines.push({t:'5分未満では成果が得られなかった...',cls:'rret'});
+  } else {
+    // 残りページから読破ページを算出(入力が無い/総ページ未設定なら経過分で推定)
+    let estPages;
+    if(book&&book.totalPages&&Number.isFinite(remainPages)){
+      const rem=Math.max(0,Math.min(book.totalPages,remainPages));
+      const newRead=book.totalPages-rem;
+      estPages=Math.max(0,newRead-(book.read||0));
+      book.read=Math.max(book.read||0,newRead);
+    } else {
+      estPages=Math.round(elMin);
+      if(book)book.read=(book.read||0)+estPages;
+    }
+    if(book)S.player.totalPages+=estPages;
+    // メモ履歴を本に蓄積
+    if(book&&(memo||Number.isFinite(remainPages))){
+      book.memos=book.memos||[];
+      book.memos.unshift({date:today(),min:Math.floor(elMin),remain:Number.isFinite(remainPages)?Math.max(0,remainPages):null,read:estPages,text:memo||''});
+      book.memos=book.memos.slice(0,50);
+    }
+    const elFloor=Math.floor(elMin);
+    lines.push({t:`✅ 帰還 — ${elFloor}分 潜行`,cls:'rgain'});
+    lines.push({t:`${DNAMES[di]} まで探索`,cls:'rdmg'});
+    if(estPages>0)lines.push({t:`📄 ${estPages}ページ 読破`,cls:'rgain'});
+    // 装備ドロップ(深層ほど多く・レア寄り)
+    const dChance=0.55;
+    const nRolls=2+Math.floor(di/1.5);
+    for(let i=0;i<nRolls;i++)if(Math.random()<dChance)drops.push(genItem(di,book));
+    if(!drops.length)drops.push(genItem(di,book));// 最低1個保証
+    drops.forEach(d=>S.inv.push(d));
+    lines.push({t:`💎 装備を ${drops.length}個 発見!`,cls:'rgain'});
+    // 読了判定
+    const cleared=book&&book.totalPages&&book.read>=book.totalPages;
+    const remainZero=book&&Number.isFinite(remainPages)&&remainPages<=0;
+    if(book&&(cleared||remainZero)&&!book.done){
+      book.done=true;book.read=book.totalPages||book.read;
+      const bonus=genItem(Math.max(3,di),book);
+      S.inv.push(bonus);drops.push(bonus);
+      S.zukan.push({bookId:book.id,title:book.title,date:today(),boss:book.boss,drops:drops.map(d=>d.name),memos:book.memos||[]});
+      lines.push({t:`📖「${book.title}」読了!! 読了報酬を獲得!`,cls:'rlvup'});
+    }
+    S.log.unshift({d:today(),book:m.bookTitle,min:elFloor,depth:di,drops:drops.map(d=>d.name)});
+    S.log=S.log.slice(0,100);
+  }
+  S.mission=null;
+  await ss();renderAll();
+  showResult(lines,drops,reached,book);
+}
+
+async function showResult(lines,drops,success,book){
+  const rplay=$('rplay'),carea=$('carea'),bba=$('bba');
+  rplay.innerHTML='';carea.innerHTML='';
+  $('rtitle').textContent=success?'― 探索完了 ―':'― 探索失敗 ―';
+  bba.style.display='none';
+  $('rov').classList.add('on');
+  for(let i=0;i<lines.length;i++){
+    await delay(i===0?100:250);
+    const p=document.createElement('p');
+    p.className='rl '+lines[i].cls;p.textContent=lines[i].t;
+    rplay.appendChild(p);rplay.scrollTop=rplay.scrollHeight;
+  }
+  if(drops.length){
+    await delay(400);
+    const hdr=document.createElement('p');hdr.className='rl rgain';hdr.textContent='💎 ドロップ装備:';
+    carea.appendChild(hdr);
+    for(let i=0;i<drops.length;i++){
+      await delay(i===0?200:450);
+      const d=drops[i],r=RARITY[d.rarity];
+      if(d.rarity>=3)await flashScreen(d.rarity);
+      const e=ELEMS[d.elem]||{n:'—',col:'#888',ic:''};
+      const skTxt=d.skill?` / 🔮${SKILLS[d.skill].n}`:'';
+      const card=document.createElement('div');
+      card.className=`dc ${r.dc}`;card.style.animationDelay='0s';
+      card.innerHTML=`<div class="dr ${r.cls}">― ${r.n} ―</div><div class="dn">${esc(d.name)}</div><div class="ds"><span style="color:${e.col}">${e.ic}${e.n}</span> / ${SLOTS[d.slot].label} / ⚔${d.atk} ❤${d.hp}${skTxt}</div>`;
+      carea.appendChild(card);
+    }
+  }
+}
+
+async function flashScreen(ri){
+  const el=$('flash');
+  const cols=['','','','rgba(192,60,240,.6)','rgba(255,159,30,.9)'];
+  el.style.background=cols[ri];el.style.transition='opacity .05s';el.style.opacity='1';
+  await delay(ri===4?120:80);
+  el.style.transition='opacity .4s';el.style.opacity='0';
+  if(ri===4){await delay(200);el.style.background='rgba(255,220,120,.7)';el.style.opacity='1';await delay(300);el.style.transition='opacity .6s';el.style.opacity='0';}
+}
+
+function renderAll(){renderHdr();renderExp();renderShelf();renderGear();renderZukan();renderBattleSelect();}
+
+// ===== 戦闘 =====
+let BT=null;// 戦闘状態
+function renderBattleSelect(){
+  if(BT)return;// 戦闘中は触らない
+  const arena=$('battle-arena'),sel=$('battle-select');
+  if(arena)arena.style.display='none';
+  if(sel)sel.style.display='block';
+  const st=playerStats();
+  const ba=$('bs-atk'),bh=$('bs-hp');
+  if(!ba)return;
+  ba.textContent=st.atk;bh.textContent=st.hp;
+  $('bs-elems').innerHTML=st.elems.length?' '+st.elems.map(e=>`<span style="color:${ELEMS[e].col}">${ELEMS[e].ic}</span>`).join(''):'';
+  const cleared=S.player.floorCleared||0;
+  $('floor-list').innerHTML=FLOOR_BOSSES.map((b,i)=>{
+    const isCleared=i<cleared;
+    const isLocked=i>cleared;
+    const wkEl=ELEMS[b.weak],el=ELEMS[b.el];
+    const status=isCleared?'<span style="color:var(--xp)">✔ 突破済</span>':isLocked?'🔒 未到達':'';
+    const btn=isLocked?`<button class="btn-sub fr-btn" disabled>🔒</button>`:`<button class="btn-sub btn-gold fr-btn" onclick="startBattle(${i})">${isCleared?'再戦':'挑む'}</button>`;
+    return`<div class="floor-row ${isCleared?'cleared':''} ${isLocked?'locked':''}">
+      <canvas class="fr-spr" id="frspr_${i}" width="16" height="16"></canvas>
+      <div class="fr-info">
+        <div class="fr-name">第${b.fl}層 — ${esc(b.name)} <span style="color:${el.col};font-size:.75rem">${el.ic}${el.n}</span></div>
+        <div class="fr-meta">HP${b.hp} ATK${b.atk} / 弱点<span class="wk">${wkEl.ic}${wkEl.n}</span> ${status}</div>
+      </div>
+      ${btn}
+    </div>`;
+  }).join('');
+  FLOOR_BOSSES.forEach((b,i)=>{const cv=document.getElementById(`frspr_${i}`);if(cv)drawSpr(cv,BOSS_SPR[b.spr],BPAL);});
+}
+
+function btLog(html,cls){
+  const log=$('bt-log');
+  const d=document.createElement('div');d.className='ln '+(cls||'');d.innerHTML=html;
+  log.insertBefore(d,log.firstChild);
+}
+
+function startBattle(idx){
+  const boss=FLOOR_BOSSES[idx];
+  const st=playerStats();
+  if(st.atk<=0){toast('まず装備を整えよう');return;}
+  BT={
+    idx,boss,
+    eHpMax:boss.hp,eHp:boss.hp,
+    pHpMax:st.hp,pHp:st.hp,
+    pAtk:st.atk,elems:st.elems,skills:st.skills,
+    light:st.light,dark:st.dark,
+    cd:{},// スキルクールダウン
+    guardT:0,// 自分の防御残ターン
+    turn:1,over:false,
+    undying:st.light,// 光: 一度だけ耐える
+  };
+  $('battle-select').style.display='none';
+  $('battle-arena').style.display='block';
+  $('bt-result').style.display='none';
+  $('bt-cmds').style.display='grid';
+  $('bt-skills').style.display='none';
+  $('bt-log').innerHTML='';
+  const el=ELEMS[boss.el],wk=ELEMS[boss.weak];
+  $('bt-en').textContent=boss.name;
+  $('bt-eel').innerHTML=`<span style="color:${el.col}">${el.ic}${el.n}</span>`;
+  $('bt-weak').innerHTML=`弱点: <span style="color:${wk.col}">${wk.ic}${wk.n}</span>`;
+  drawSpr($('bt-espr'),BOSS_SPR[boss.spr],BPAL);
+  drawSpr($('bt-pspr'),SLIME,SLPAL);
+  btLog(`<span class="sys">${boss.name}が立ちはだかった!</span>`,'sys');
+  if(st.light)btLog('<span class="sk">✨光の加護: 一度だけ致命傷に耐える</span>','sk');
+  updateBattleUI();
+}
+
+function updateBattleUI(){
+  if(!BT)return;
+  $('bt-ehpn').textContent=Math.max(0,Math.ceil(BT.eHp));
+  $('bt-ehpm').textContent=BT.eHpMax;
+  $('bt-ehp').style.width=Math.max(0,BT.eHp/BT.eHpMax*100)+'%';
+  $('bt-phpn').textContent=Math.max(0,Math.ceil(BT.pHp));
+  $('bt-phpm').textContent=BT.pHpMax;
+  $('bt-php').style.width=Math.max(0,BT.pHp/BT.pHpMax*100)+'%';
+  $('bt-guard').textContent=BT.guardT>0?`🛡防御${BT.guardT}`:'';
+}
+
+// プレイヤー手持ち属性のうちボスに最も有効な倍率を返す
+function bestPlayerMul(){
+  if(!BT.elems.length)return{mul:1,el:null};
+  let best={mul:0,el:BT.elems[0]};
+  BT.elems.forEach(e=>{const m=elemMul(e,BT.boss.el);if(m>best.mul)best={mul:m,el:e};});
+  return best;
+}
+
+function pAttack(powMul,fixedEl,label){
+  if(BT.over)return;
+  // 属性: 指定があればそれ、なければ手持ちで最良
+  let el,mul;
+  if(fixedEl!=null){el=fixedEl;mul=elemMul(el,BT.boss.el);}
+  else{const b=bestPlayerMul();el=b.el;mul=b.mul;}
+  const crit=Math.random()<0.12;
+  let dmg=BT.pAtk*(powMul||1)*mul*(0.9+Math.random()*0.2);
+  if(crit)dmg*=1.6;
+  dmg=Math.max(1,Math.round(dmg));
+  BT.eHp-=dmg;
+  const elName=el!=null?`<span style="color:${ELEMS[el].col}">${ELEMS[el].ic}</span>`:'';
+  let tag=mul>=2?'<span class="weak">弱点!</span> ':mul<=0.5?'<span class="resist">耐性…</span> ':'';
+  if(crit)tag+='<span class="crit">会心! </span>';
+  btLog(`${label||'こうげき'} ${elName} ${tag}${BT.boss.name}に <span class="dmg-e">${dmg}</span> ダメージ`);
+  const spr=$('bt-espr-wrap');spr.classList.remove('hit');void spr.offsetWidth;spr.classList.add('hit');
+  // 闇: 即死級判定
+  if(BT.dark&&Math.random()<0.08){const big=Math.round(BT.eHpMax*0.5);BT.eHp-=big;btLog(`<span class="sk">🌑闇の一撃! 追加 ${big} ダメージ!</span>`,'sk');}
+  updateBattleUI();
+  if(BT.eHp<=0){endBattle(true);return;}
+  enemyTurn();
+}
+
+function enemyTurn(){
+  if(BT.over)return;
+  setTimeout(()=>{
+    if(BT.over)return;
+    let dmg=BT.boss.atk*(0.9+Math.random()*0.2);
+    if(BT.guardT>0)dmg*=0.5;
+    dmg=Math.max(1,Math.round(dmg));
+    BT.pHp-=dmg;
+    btLog(`${BT.boss.name}の攻撃! <span class="dmg-p">${dmg}</span> ダメージ${BT.guardT>0?' (防御)':''}`);
+    if(BT.pHp<=0&&BT.undying){BT.pHp=1;BT.undying=false;btLog('<span class="sk">✨光の加護で持ちこたえた!</span>','sk');}
+    // CT/防御を1減らしてターン経過
+    Object.keys(BT.cd).forEach(k=>{if(BT.cd[k]>0)BT.cd[k]--;});
+    if(BT.guardT>0)BT.guardT--;
+    BT.turn++;
+    updateBattleUI();
+    if(BT.pHp<=0){endBattle(false);return;}
+    if($('bt-skills').style.display!=='none')refreshSkillBtns();
+    else $('bt-cmds').style.display='grid';
+  },450);
+}
+
+function endBattle(win){
+  BT.over=true;
+  $('bt-cmds').style.display='none';
+  $('bt-skills').style.display='none';
+  const r=$('bt-result');r.style.display='block';
+  r.className='bt-result '+(win?'win':'lose');
+  if(win){
+    const wasNew=BT.idx>=(S.player.floorCleared||0);
+    if(wasNew)S.player.floorCleared=BT.idx+1;
+    S.player.kills=(S.player.kills||0)+1;
+    let reward=null;
+    if(wasNew){reward=genItem(Math.min(4,BT.idx+1),null);S.inv.push(reward);}
+    ss();
+    r.innerHTML=`<h3>🎉 ${BT.boss.name} 撃破!</h3>
+      ${wasNew?`<div style="font-size:.8rem;color:var(--xp)">第${BT.boss.fl}層 突破!</div>`:'<div style="font-size:.78rem;color:var(--dim)">再戦勝利</div>'}
+      ${reward?`<div style="font-size:.78rem;margin-top:6px">報酬: <span class="${reward.cls}">${esc(reward.name)}</span><br>${itemStatHtml(reward)}</div>`:''}
+      <button class="btn-main" style="margin-top:12px" onclick="closeBattle()">戻る</button>`;
+    btLog(`<span class="sys">${BT.boss.name}を倒した!</span>`,'sys');
+  } else {
+    r.innerHTML=`<h3>⚔ 敗北…</h3>
+      <div style="font-size:.78rem;color:var(--dim)">装備を集めて出直そう。<br>弱点属性(${ELEMS[BT.boss.weak].ic}${ELEMS[BT.boss.weak].n})の武器が有効だ。</div>
+      <button class="btn-main" style="margin-top:12px" onclick="closeBattle()">戻る</button>`;
+    btLog('<span class="sys">スライムは倒れてしまった…</span>','sys');
+  }
+}
+function closeBattle(){BT=null;renderAll();}
+
+function refreshSkillBtns(){
+  if($('bt-skills').style.display==='none')return;
+  showSkills();
+}
+function showSkills(){
+  const wrap=$('bt-skills');
+  const sks=BT.skills.filter(k=>SKILLS[k]);
+  if(!sks.length){wrap.innerHTML='<div style="font-size:.76rem;color:var(--dim);padding:8px">装備にスキルが付いていない。レア装備を集めよう。</div><button class="bt-skill" onclick="hideSkills()">← 戻る</button>';wrap.style.display='flex';$('bt-cmds').style.display='none';return;}
+  wrap.innerHTML=sks.map(k=>{
+    const s=SKILLS[k];const cd=BT.cd[k]||0;
+    const elTxt=s.el!=null?`<span style="color:${ELEMS[s.el].col}">${ELEMS[s.el].ic}${ELEMS[s.el].n}</span>`:'';
+    return`<button class="bt-skill" ${cd>0?'disabled':''} onclick="useSkill('${k}')">
+      <span>✨${s.n} ${elTxt}<br><span class="sk-el">${s.desc}</span></span>
+      <span class="sk-ct">${cd>0?`CT残${cd}`:`CT${s.ct}`}</span></button>`;
+  }).join('')+`<button class="bt-skill" onclick="hideSkills()" style="border-color:#6a5060;justify-content:center">← 戻る</button>`;
+  wrap.style.display='flex';$('bt-cmds').style.display='none';
+}
+function hideSkills(){$('bt-skills').style.display='none';$('bt-cmds').style.display='grid';}
+
+function useSkill(k){
+  if(BT.over||(BT.cd[k]||0)>0)return;
+  const s=SKILLS[k];
+  BT.cd[k]=s.ct+1;// +1して自ターン経過分を相殺
+  hideSkills();
+  if(s.type==='atk'){pAttack(s.pow,s.el,`✨${s.n}`);}
+  else if(s.type==='heal'){const h=Math.round(BT.pHpMax*s.pow);BT.pHp=Math.min(BT.pHpMax,BT.pHp+h);btLog(`<span class="sk">✨${s.n}! HP ${h} 回復</span>`,'sk');updateBattleUI();enemyTurn();}
+  else if(s.type==='guard'){BT.guardT=3;btLog(`<span class="sk">✨${s.n}! 2ターン被ダメ半減</span>`,'sk');updateBattleUI();enemyTurn();}
+  else if(s.type==='multi'){
+    btLog(`<span class="sk">✨${s.n}!</span>`,'sk');
+    let total=0;const b=bestPlayerMul();
+    for(let i=0;i<s.hits;i++){const d=Math.max(1,Math.round(BT.pAtk*s.pow*b.mul*(0.9+Math.random()*0.2)));total+=d;BT.eHp-=d;}
+    btLog(`${s.hits}連撃! 合計 <span class="dmg-e">${total}</span> ダメージ`);
+    const spr=$('bt-espr-wrap');spr.classList.remove('hit');void spr.offsetWidth;spr.classList.add('hit');
+    updateBattleUI();
+    if(BT.eHp<=0){endBattle(true);return;}
+    enemyTurn();
+  }
+}
+
+function renderHdr(){
+  const p=S.player;const st=playerStats();
+  $('hname').textContent=p.name||'スライム';
+  $('hatk').textContent=st.atk;$('hhp').textContent=st.hp;
+  const hf=$('hfloor');if(hf)hf.textContent=p.floorCleared>=8?'全層制覇👑':`第${(p.floorCleared||0)+1}層 挑戦中`;
+  // 装備属性アイコン
+  $('helems').innerHTML=st.elems.length?st.elems.map(e=>`<span style="color:${ELEMS[e].col}">${ELEMS[e].ic}</span>`).join(''):'<span style="color:var(--dim);font-size:.65rem">属性なし</span>';
+  $('hstr').textContent=p.streakDays>0?`${p.streakDays}日`:'初日!';
+  $('hpag').textContent=p.totalPages;
+  const mspr=$('mspr');if(mspr)drawSpr(mspr,SLIME,SLPAL);
+}
+
+function renderExp(){
+  const active=S.books.filter(b=>!b.done);
+  if(S.mission){
+    $('pre-mission').style.display='none';$('on-mission').style.display='block';
+    $('m-title').textContent=`ダンジョン: ${S.mission.bookTitle}`;
+    const el=Math.floor((Date.now()-S.mission.startTs)/1000);
+    renderMTimer(el);
+    if(!timerIv)startTimer();
+  } else {
+    $('pre-mission').style.display='block';$('on-mission').style.display='none';
+    if(!active.length){
+      $('pre-win').style.display='none';$('no-book-guide').style.display='block';
+    } else {
+      $('pre-win').style.display='block';$('no-book-guide').style.display='none';
+      const sel=$('sel-book'),prev=sel.value;
+      sel.innerHTML=active.map(b=>`<option value="${b.id}">${esc(b.title)}</option>`).join('');
+      if(active.some(b=>b.id===prev))sel.value=prev;
+    }
+    updateMInfo();
+  }
+}
+
+function renderMTimer(el){
+  const m=String(Math.floor(el/60)).padStart(2,'0'),s=String(el%60).padStart(2,'0');
+  $('m-timer').textContent=`${m}:${s}`;
+  const elMin=el/60;
+  const di=depthFromMin(elMin);
+  // 到達層タグ
+  const tag=$('depth-tag');
+  if(di<0){tag.textContent='潜行中... (5分で第1層)';tag.style.color=DCOLS[0];tag.style.borderColor=DCOLS[0];}
+  else{tag.textContent=`${DNAMES[di]} 到達中`;tag.style.color=DCOLS[di];tag.style.borderColor=DCOLS[di];}
+  // 次の層までの進捗バー
+  const nextIdx=di+1;
+  if(nextIdx<DEPTH_THRESH.length){
+    const cur=di<0?0:DEPTH_THRESH[di];
+    const nxt=DEPTH_THRESH[nextIdx];
+    const pct=Math.min(100,Math.max(0,(elMin-cur)/(nxt-cur)*100));
+    $('m-bar').style.width=pct+'%';
+    const remMin=Math.max(0,nxt-elMin);
+    const rm=Math.floor(remMin),rs=Math.round((remMin-rm)*60);
+    $('m-next').textContent=`次の層(${DNAMES[nextIdx]})まで あと ${rm}分${String(rs).padStart(2,'0')}秒`;
+    $('m-next').style.color=DCOLS[nextIdx];
+  } else {
+    $('m-bar').style.width='100%';
+    $('m-next').textContent='🏆 最深層に到達! いつでも帰還できます';
+    $('m-next').style.color=DCOLS[DCOLS.length-1];
+  }
+  $('m-plbl').textContent=`経過時間 / 到達層: ${di<0?'まだ第1層未満':DNAMES[di]}`;
+}
+
+function updateMInfo(){
+  const info=$('minfo'),btn=$('btn-sortie');
+  const bookId=$('sel-book').value;
+  const book=S.books.find(b=>b.id===bookId);
+  if(!book){info.innerHTML='本を選択してください。';btn.disabled=true;return;}
+  const bossLine=book.boss?`ボス: <b style="color:var(--hp)">${esc(book.boss.name)}</b><br>`:'';
+  info.innerHTML=`${bossLine}潜行を始めると<b>タイマーが起動</b>。<br>長く潜るほど深層へ到達し、<b style="color:var(--c4)">エピック</b>・<b style="color:var(--c5)">レジェンド</b>の確率が上がります。<br><span class="warn">⏱ 5分未満で帰還すると成果なし</span>`;
+  btn.disabled=false;
+}
+
+function renderShelf(){
+  const el=$('book-list');
+  if(!S.books.length){el.innerHTML='<div class="empty-note">まだ登録された本がない</div>';return;}
+  el.innerHTML=S.books.map(b=>{
+    const pct=b.totalPages?Math.min(100,b.read/b.totalPages*100):null;
+    const isActive=S.mission?.bookId===b.id;
+    let bossHtml='';
+    if(b.boss)bossHtml=`<div class="bc-boss"><canvas id="bcv_${b.id}" width="16" height="16" style="width:24px;height:24px;image-rendering:pixelated;"></canvas>${esc(b.boss.name)}</div>`;
+    else if(b.generating)bossHtml=`<div class="gen-badge" style="margin-top:4px"><span class="spin">⚙</span> AI生成中...</div>`;
+    const delDis=isActive?' disabled title="遠征中は削除できません"':'';
+    let memoHtml='';
+    if(b.memos&&b.memos.length){
+      memoHtml=`<div class="bc-memos">${b.memos.slice(0,3).map(mo=>{
+        const rp=mo.remain!=null?`<span class="mm-rp">残${mo.remain}p</span> `:'';
+        return`<div class="bc-memo"><span class="mm-d">${mo.date}</span>${rp}${mo.text?esc(mo.text):'<span style="opacity:.6">(メモなし)</span>'}</div>`;
+      }).join('')}${b.memos.length>3?`<div class="bc-memo" style="opacity:.6">...他${b.memos.length-3}件</div>`:''}</div>`;
+    }
+    const pctLabel=pct!==null?` (${Math.round(pct)}%)`:'';
+    return`<div class="bcard ${b.done?'done':''}">
+      <div class="bc-t">${b.done?'👑':isActive?'⚔️':''} ${esc(b.title)}</div>
+      <div class="bc-m">${b.author?esc(b.author)+' / ':''} ${b.read||0}${b.totalPages?'/'+b.totalPages:''}p読破${pctLabel}${b.done?' <span class="bc-done">— 読了</span>':''}</div>
+      ${pct!==null?`<div class="bc-pb"><i style="width:${pct}%"></i></div>`:''}
+      ${bossHtml}
+      ${memoHtml}
+      <div class="bc-acts"><button class="btn-sub btn-danger"${delDis} onclick="delBook('${b.id}')">削除</button></div>
+    </div>`;
+  }).join('');
+  S.books.forEach(b=>{
+    if(b.boss?.sprite){const cv=document.getElementById(`bcv_${b.id}`);if(cv)drawSpr(cv,b.boss.sprite,BPAL);}
+  });
+}
+
+function itemStatHtml(it){
+  const e=ELEMS[it.elem]||{n:'—',col:'#888',ic:''};
+  const sk=it.skill&&SKILLS[it.skill]?` / ✨${SKILLS[it.skill].n}`:'';
+  return`<span style="color:${e.col}">${e.ic}${e.n}</span> ⚔${it.atk||0} ❤${it.hp||0}${sk}`;
+}
+function renderGear(){
+  $('eq-list').innerHTML=SK_KEYS.map(k=>{
+    const it=S.equip[k];
+    if(!it)return`<div class="ii"><div><div class="in" style="color:var(--dim)">${SLOTS[k].label}: 未装備</div></div></div>`;
+    return`<div class="ii eq"><div><div class="in"><span class="rt ${it.cls||RARITY[it.rarity].cls}">${RARITY[it.rarity].n}</span>${esc(it.name)}</div><div class="is"><span class="st">${SLOTS[k].label}</span> ${itemStatHtml(it)}</div></div><div class="ib"><button class="btn-sub" onclick="unequip('${k}')">外す</button></div></div>`;
+  }).join('');
+  const inv=$('inv-list');
+  if(!S.inv.length){inv.innerHTML='<div class="empty-note">アイテムなし</div>';return;}
+  const sorted=[...S.inv].sort((a,b)=>b.rarity-a.rarity||(b.atk+b.hp)-(a.atk+a.hp));
+  inv.innerHTML=sorted.map(it=>`<div class="ii"><div><div class="in"><span class="rt ${it.cls||RARITY[it.rarity].cls}">${RARITY[it.rarity].n}</span>${esc(it.name)}</div><div class="is"><span class="st">${SLOTS[it.slot].label}</span> ${itemStatHtml(it)}${it.bookTitle?` | 📖${esc(it.bookTitle)}`:''}</div></div><div class="ib"><button class="btn-sub" onclick="equipItem('${it.id}')">装備</button><button class="btn-sub btn-danger" onclick="discardItem('${it.id}')">捨てる</button></div></div>`).join('');
+}
+
+function renderZukan(){
+  const el=$('zukan-list');
+  if(!S.zukan.length){el.innerHTML='<div class="empty-note">読了した本のボスがここに刻まれる</div>';return;}
+  el.innerHTML=[...S.zukan].reverse().map((z,i)=>`
+    <div class="zc">
+      <canvas id="zcv_${i}" width="16" height="16" style="width:48px;height:48px;image-rendering:pixelated;flex-shrink:0;border:1px solid var(--f2);border-radius:3px;background:#0a0818;"></canvas>
+      <div class="zi">
+        <div class="zt">${esc(z.title)}</div>
+        <div class="zb">👑 ${z.boss?esc(z.boss.name):'ボス討伐済み'}</div>
+        ${z.boss?.flavor?`<div class="zfl">"${esc(z.boss.flavor)}"</div>`:''}
+        <div class="zd">📅 ${z.date}</div>
+        ${z.drops?.length?`<div class="zdr">💎 ${z.drops.map(esc).join('、')}</div>`:''}
+      </div>
+    </div>`).join('');
+  S.zukan.forEach((z,i)=>{
+    const cv=document.getElementById(`zcv_${i}`);
+    if(cv){
+      if(z.boss?.sprite)drawSpr(cv,z.boss.sprite,BPAL);
+      else{const ctx=cv.getContext('2d');ctx.font='20px serif';ctx.textAlign='center';ctx.fillText('👑',8,14);}
+    }
+  });
+}
+
+function delBook(id){
+  if(S.mission?.bookId===id){toast('遠征中は削除できません');return;}
+  const b=S.books.find(x=>x.id===id);
+  if(!confirm(`「${b.title}」を削除しますか?`))return;
+  S.books=S.books.filter(x=>x.id!==id);ss();renderAll();
+}
+function equipItem(id){
+  const it=S.inv.find(x=>x.id===id);if(!it)return;
+  if(S.equip[it.slot])S.inv.push(S.equip[it.slot]);
+  S.equip[it.slot]={...it,cls:RARITY[it.rarity].cls};
+  S.inv=S.inv.filter(x=>x.id!==id);
+  ss();renderAll();toast(`${it.name} を装備した`);
+}
+function unequip(slot){if(!S.equip[slot])return;S.inv.push(S.equip[slot]);S.equip[slot]=null;ss();renderAll();}
+function discardItem(id){
+  const it=S.inv.find(x=>x.id===id);
+  if(it&&it.rarity>=3&&!confirm(`${RARITY[it.rarity].n}「${it.name}」を捨てますか?`))return;
+  S.inv=S.inv.filter(x=>x.id!==id);ss();renderAll();
+}
+function triggerPortrait(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async ev=>{S.player.portraitB64=ev.target.result;await ss();renderAll();toast('立ち絵を設定しました');};r.readAsDataURL(f);};
+  inp.click();
+}
+function openSettings(){$('s-name').value=S.player.name||'読み人';$('sov').classList.add('on');}
+
+document.querySelectorAll('.nav-btn').forEach(btn=>{btn.addEventListener('click',()=>{document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('on'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));btn.classList.add('on');$('tab-'+btn.dataset.tab).classList.add('on');});});
+$('sel-book').addEventListener('change',updateMInfo);
+// 戦闘コマンド
+$('cmd-attack').addEventListener('click',()=>{if(BT&&!BT.over){$('bt-cmds').style.display='none';pAttack(1,null,'こうげき');}});
+$('cmd-skill').addEventListener('click',()=>{if(BT&&!BT.over)showSkills();});
+$('cmd-guard').addEventListener('click',()=>{if(BT&&!BT.over){BT.guardT=2;btLog('🛡 ぼうぎょの構え (このターン被ダメ半減)');$('bt-cmds').style.display='none';updateBattleUI();enemyTurn();}});
+$('cmd-flee').addEventListener('click',()=>{if(BT&&!BT.over){if(confirm('にげますか? (戦闘を中断)')){closeBattle();}}});
+$('btn-sortie').addEventListener('click',sortie);
+$('btn-return').addEventListener('click',()=>{
+  const m=S.mission;if(!m)return;
+  openLogModal();
+});
+function openLogModal(){
+  const m=S.mission;if(!m)return;
+  const book=S.books.find(b=>b.id===m.bookId);
+  const inp=$('in-remain'),hint=$('rp-hint'),lbl=$('rp-label');
+  const el=(Date.now()-m.startTs)/60000;
+  const tooShort=el<5;
+  $('in-memo').value='';inp.value='';
+  // 5分未満警告
+  const warnEl=$('rp-warn');
+  if(warnEl)warnEl.innerHTML=tooShort?`⏱ まだ${Math.floor(el)}分です。5分未満で帰還すると成果(ドロップ・ページ加算)は得られません。`:'';
+  if(book&&book.totalPages){
+    lbl.textContent=`残りページ数 (全${book.totalPages}p / 現在${book.read||0}p読破)`;
+    inp.placeholder=`例: ${Math.max(0,book.totalPages-(book.read||0))}`;
+    hint.innerHTML='読み終えた時点の<b>残りページ数</b>を入力。0で<b>読了</b>＆ボス討伐!';
+    inp.style.display='block';lbl.style.display='block';
+  } else {
+    lbl.textContent='残りページ数';
+    hint.textContent='※この本は総ページ未設定。残りページ判定は使えません(時間で推定加算)。';
+    inp.style.display='none';lbl.style.display='none';
+  }
+  $('logov').classList.add('on');
+}
+function submitLog(skip){
+  const m=S.mission;if(!m)return;
+  const book=S.books.find(b=>b.id===m.bookId);
+  let remain;
+  if(!skip&&book&&book.totalPages){
+    const v=$('in-remain').value.trim();
+    if(v!=='')remain=parseInt(v);
+  }
+  const memo=skip?'':$('in-memo').value.trim();
+  $('logov').classList.remove('on');
+  returnMission(remain,memo);
+}
+$('btn-log-ok').addEventListener('click',()=>submitLog(false));
+$('btn-log-skip').addEventListener('click',()=>submitLog(true));
+$('logov').addEventListener('click',e=>{if(e.target===$('logov'))$('logov').classList.remove('on');});
+$('btn-rclose').addEventListener('click',()=>$('rov').classList.remove('on'));
+$('rov').addEventListener('click',e=>{if(e.target===$('rov'))$('rov').classList.remove('on');});
+$('btn-ssave').addEventListener('click',async()=>{
+  const n=$('s-name').value.trim();S.player.name=n||'読み人';
+  await ss();renderAll();$('sov').classList.remove('on');toast('名前を保存しました');
+});
+$('btn-sclose').addEventListener('click',()=>$('sov').classList.remove('on'));
+$('sov').addEventListener('click',e=>{if(e.target===$('sov'))$('sov').classList.remove('on');});
+$('btn-reset').addEventListener('click',async()=>{
+  if(!confirm('全データをリセットします。元に戻せません。'))return;
+  if(!confirm('本当によろしいですか?'))return;
+  S={player:{kills:0,totalPages:0,streakDays:0,lastDate:null,portraitB64:null,name:'スライム',floorCleared:0},books:[],inv:[],equip:{weapon:null,armor:null,acc:null},zukan:[],log:[],mission:null};
+  await ss();renderAll();$('sov').classList.remove('on');toast('リセット完了');
+});
+$('btn-add').addEventListener('click',async()=>{
+  const title=$('in-title').value.trim();if(!title){toast('タイトルを入力してください');return;}
+  const author=$('in-author').value.trim();const pages=parseInt($('in-pages').value)||null;
+  const book={id:uid(),title,author,totalPages:pages,read:0,done:false,boss:null,itemNames:null,generating:true};
+  S.books.push(book);$('in-title').value='';$('in-author').value='';$('in-pages').value='';
+  $('btn-add').disabled=true;$('gen-status').style.display='flex';
+  await ss();renderAll();
+  const data=await genBookData(title,author);
+  book.generating=false;
+  if(data){book.boss=data.boss||null;book.itemNames=data.itemNames||null;toast(`「${title}」のボスが召喚された！`);}
+  else toast('AI生成に失敗 — 汎用データで進めます');
+  $('btn-add').disabled=false;$('gen-status').style.display='none';
+  await ss();renderAll();
+});
+$('btn-exp').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`dokusura_backup_${today()}.json`;a.click();
+});
+$('btn-imp-t').addEventListener('click',()=>$('file-imp').click());
+$('file-imp').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result);if(!d.player)throw 0;S=d;await ss();renderAll();toast('バックアップを読み込みました');}catch{toast('読み込みに失敗しました');}};r.readAsText(f);
+});
+
+(async()=>{await ls();renderAll();if(S.mission)startTimer();})();
+</script>
+</body>
+</html>
